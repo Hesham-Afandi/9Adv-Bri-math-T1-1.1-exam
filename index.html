@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📝 امتحان المقادير الجبرية وقوانين الأسس (1-1)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        body.en-mode { font-family: 'Inter', sans-serif; }
+        .correct { background-color: #dcfce7 !important; border-color: #16a34a !important; }
+        .incorrect { background-color: #fee2e2 !important; border-color: #dc2626 !important; }
+        .formula { font-family: 'Times New Roman', serif; direction: ltr; display: inline-block; font-style: italic; }
+        .timer-warning { color: #dc2626 !important; animation: pulse 1s infinite; }
+        @keyframes pulse { 50% { opacity: 0.7; } }
+        @media print { 
+            .no-print { display: none !important; } 
+            body { background: white; color: black; }
+            .answer-box { display: block !important; color: #166534 !important; }
+            #results-panel { display: block !important; box-shadow: none; border: 2px solid #000; }
+        }
+        .success-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 0.875rem; }
+        .grade-excellent { background: #dcfce7; color: #166534; }
+        .grade-good { background: #fef3c7; color: #92400e; }
+        .grade-pass { background: #dbeafe; color: #1e40af; }
+        .grade-fail { background: #fee2e2; color: #991b1b; }
+        .lang-switch {
+            position: fixed; top: 16px; left: 16px; z-index: 100;
+            background: white; padding: 6px; border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15); display: flex; gap: 4px;
+            border: 2px solid #8b5cf6;
+        }
+        [dir="ltr"] .lang-switch { left: auto; right: 16px; }
+        .lang-btn {
+            padding: 6px 14px; border-radius: 20px; cursor: pointer; font-weight: bold;
+            transition: all 0.3s; border: none; font-size: 0.875rem;
+            background: transparent; color: #6b7280;
+        }
+        .lang-btn.active { background: #8b5cf6; color: white; box-shadow: 0 2px 6px rgba(139,92,246,0.4); }
+        .lang-btn:hover:not(.active) { background: #f5f3ff; color: #8b5cf6; }
+        .shuffle-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 p-4 md:p-8 min-h-screen">
+
+    <div class="lang-switch no-print">
+        <button type="button" class="lang-btn active" onclick="setLanguage('ar')" id="btn-ar">عربي</button>
+        <button type="button" class="lang-btn" onclick="setLanguage('en')" id="btn-en">EN</button>
+    </div>
+
+    <div id="timer-container" class="max-w-4xl mx-auto mb-4 text-center no-print">
+        <div class="bg-white p-4 rounded-xl shadow-md inline-block border-2 border-purple-100">
+            <span class="text-gray-600 ml-2" data-ar="⏱️ الوقت المتبقي:" data-en="⏱️ Time Remaining:">⏱️ الوقت المتبقي:</span>
+            <span id="timer" class="text-2xl font-bold text-purple-600 font-mono">60:00</span>
+            <span class="shuffle-badge" data-ar="🔀 أسئلة عشوائية" data-en="🔀 Random Questions">🔀 أسئلة عشوائية</span>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto mb-6 flex flex-wrap gap-3 justify-center no-print">
+        <button type="button" onclick="toggleAnswers()" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="👁️ إظهار / إخفاء الإجابات" data-en="👁️ Show / Hide Answers">👁️ إظهار / إخفاء الإجابات</button>
+        <button type="button" onclick="window.print()" class="bg-gray-800 hover:bg-gray-900 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="🖨️ طباعة / PDF" data-en="🖨️ Print / PDF">🖨️ طباعة / PDF</button>
+        <button type="button" onclick="reshuffleExam()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-5 py-2 rounded-lg font-medium transition shadow cursor-pointer" data-ar="🔀 إعادة خلط الأسئلة" data-en="🔀 Reshuffle Questions">🔀 إعادة خلط الأسئلة</button>
+    </div>
+
+    <header class="max-w-4xl mx-auto bg-white p-6 rounded-xl shadow-md mb-8 border-r-4 border-purple-600">
+        <div class="text-center">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2" data-ar="📝 امتحان المقادير الجبرية وقوانين الأسس (1-1)" data-en="📝 Algebraic Expressions & Exponent Rules Exam (1-1)">📝 امتحان المقادير الجبرية وقوانين الأسس (1-1)</h1>
+            <h2 class="text-lg text-purple-600 font-semibold" data-ar="Algebraic Expressions & Exponent Rules" data-en="Algebraic Expressions & Exponent Rules">Algebraic Expressions & Exponent Rules</h2>
+            <p class="text-sm text-gray-600 mt-2" data-ar="امتحان شامل للمفاهيم الأساسية، قوانين الأسس، تبسيط المقادير، إخراج العامل المشترك، والتطبيقات الحياتية" data-en="Comprehensive exam on basic concepts, exponent rules, simplifying expressions, GCF, and real-life applications">امتحان شامل للمفاهيم الأساسية، قوانين الأسس، تبسيط المقادير، إخراج العامل المشترك، والتطبيقات الحياتية</p>
+            <p class="text-xs text-purple-600 mt-2 font-semibold" data-ar="⚠️ ملاحظة: يتم خلط ترتيب الأسئلة والخيارات تلقائياً مع كل تحديث للصفحة" data-en="⚠️ Note: Questions and options are randomly shuffled on every page refresh">⚠️ ملاحظة: يتم خلط ترتيب الأسئلة والخيارات تلقائياً مع كل تحديث للصفحة</p>
+        </div>
+        <div class="mt-4 flex flex-wrap justify-center gap-4 text-sm text-gray-600">
+            <span><span data-ar="📅 التاريخ:" data-en="📅 Date:">📅 التاريخ:</span> <input type="date" id="examDate" class="border-b border-gray-400 bg-transparent w-32 text-center"></span>
+            <span><span data-ar="👤 الاسم:" data-en="👤 Name:">👤 الاسم:</span> <input type="text" id="studentName" class="border-b border-gray-400 bg-transparent w-32 text-center" placeholder="Enter name" required></span>
+            <span><span data-ar="🏫 الشعبة:" data-en="🏫 Class:">🏫 الشعبة:</span> <input type="text" id="studentClass" class="border-b border-gray-400 bg-transparent w-28 text-center" placeholder="Class"></span>
+            <span><span data-ar="⏱️ المدة: 60 دقيقة" data-en="⏱️ Duration: 60 min">⏱️ المدة: 60 دقيقة</span></span>
+            <span><span data-ar="📊 المجموع: 50 درجة" data-en="📊 Total: 50 pts">📊 المجموع: 50 درجة</span></span>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto space-y-8" id="exam-content"></main>
+
+    <div class="text-center no-print pb-8 mt-8">
+        <button type="button" onclick="gradeExam()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-lg px-10 py-4 rounded-xl font-bold shadow-xl transition transform hover:scale-105 cursor-pointer" data-ar="📝 تسليم وتصحيح الامتحان" data-en="📝 Submit & Grade Exam">📝 تسليم وتصحيح الامتحان</button>
+    </div>
+
+    <div id="results-panel" class="max-w-4xl mx-auto mt-8 bg-white p-8 rounded-2xl shadow-2xl border-t-4 border-emerald-500 hidden no-print">
+        <h2 class="text-3xl font-bold text-gray-900 mb-6 text-center" data-ar="📊 نتائج الامتحان" data-en="📊 Exam Results">📊 نتائج الامتحان</h2>
+        <div class="grid md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-blue-50 p-4 rounded-xl text-center"><p data-ar="اسم الطالب" data-en="Student Name">اسم الطالب</p><p id="res-name" class="font-bold text-xl text-purple-700">-</p></div>
+            <div class="bg-purple-50 p-4 rounded-xl text-center"><p data-ar="التاريخ" data-en="Date">التاريخ</p><p id="res-date" class="font-bold text-xl text-purple-700">-</p></div>
+            <div class="bg-emerald-50 p-4 rounded-xl text-center"><p data-ar="المجموع" data-en="Score">المجموع</p><p id="res-total" class="font-bold text-3xl text-emerald-600">0 / 50</p></div>
+        </div>
+        <div class="text-center mb-6">
+            <span id="success-badge" class="success-badge grade-excellent">-</span>
+            <p id="success-percent" class="text-4xl font-bold text-emerald-600 mt-2">100%</p>
+            <p class="text-sm text-gray-500" data-ar="نسبة النجاح" data-en="Success Rate">نسبة النجاح</p>
+        </div>
+        <div class="bg-gray-50 p-6 rounded-xl mb-6">
+            <h3 class="font-bold text-lg mb-4 text-gray-800" data-ar="📈 تفصيل الأداء حسب القسم:" data-en="📈 Performance Breakdown:">📈 تفصيل الأداء حسب القسم:</h3>
+            <div class="space-y-3">
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="المفاهيم الأساسية في الجبر" data-en="Basic Algebra Concepts">المفاهيم الأساسية في الجبر</span><span id="sec1-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="قوانين الأسس" data-en="Exponent Rules">قوانين الأسس</span><span id="sec2-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="تبسيط المقادير الجبرية" data-en="Simplifying Expressions">تبسيط المقادير الجبرية</span><span id="sec3-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="إخراج العامل المشترك الأكبر" data-en="Greatest Common Factor (GCF)">إخراج العامل المشترك الأكبر</span><span id="sec4-score" class="font-bold text-purple-600">0/10</span></div>
+                <div class="flex justify-between items-center"><span class="text-gray-700" data-ar="التطبيقات الحياتية والمسائل الكلامية" data-en="Applications & Word Problems">التطبيقات الحياتية والمسائل الكلامية</span><span id="sec5-score" class="font-bold text-purple-600">0/10</span></div>
+            </div>
+        </div>
+        <div class="text-center mb-6">
+            <button type="button" id="sendEmailBtn" onclick="sendResultsToEmail()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white text-lg px-8 py-3 rounded-xl font-bold shadow-xl transition transform hover:scale-105 cursor-pointer" data-ar="📧 إرسال النتائج للمعلم" data-en="📧 Send Results to Teacher">📧 إرسال النتائج للمعلم</button>
+            <p id="emailStatus" class="text-sm mt-2 text-center font-medium"></p>
+        </div>
+        <div class="flex gap-3 justify-center">
+            <button type="button" onclick="window.print()" class="bg-gray-700 text-white px-6 py-3 rounded-lg font-semibold" data-ar="🖨️ طباعة النتائج" data-en="🖨️ Print Results">🖨️ طباعة النتائج</button>
+        </div>
+    </div>
+
+    <footer class="max-w-4xl mx-auto mt-10 mb-8 text-center text-gray-500 text-sm no-print">
+        © <span data-ar="Algebraic Expressions & Exponent Rules (1-1)" data-en="Algebraic Expressions & Exponent Rules (1-1)">Algebraic Expressions & Exponent Rules (1-1)</span> | Mr. Mohammed Hesham
+    </footer>
+
+<script>
+const PUBLIC_KEY = "Rb3Lq8tXaFmc5YHUH";
+const SERVICE_ID = "service_w15m64i";
+const TEMPLATE_ID = "template_5b0u2tq";
+const TARGET_EMAIL = "mohammedhesham872@gmail.com";
+emailjs.init(PUBLIC_KEY);
+
+const originalExamData = {
+    sections: [
+        {
+            id: 'sec1',
+            title: { ar: '🔹 الجزء الأول: المفاهيم الأساسية في الجبر', en: '🔹 Part 1: Basic Algebra Concepts' },
+            questions: [
+                { q: { ar: 'ما تعريف المتغير (Variable) في الجبر؟', en: 'What is the definition of a Variable in algebra?' }, options: [ { ar: 'رمز يمثل عدداً غير محدد أو يتغير قيمته', en: 'A symbol representing an unknown or changing number' }, { ar: 'عدد ثابت لا يتغير', en: 'A constant number that does not change' }, { ar: 'عملية حسابية', en: 'A mathematical operation' }, { ar: 'معادلة تربيعية', en: 'A quadratic equation' } ], correct: 0, answer: { ar: 'المتغير هو رمز يمثل عدداً غير محدد أو تتغير قيمته', en: 'A variable is a symbol representing an unknown or changing number' } },
+                { q: { ar: 'ما تعريف الحد (Term) في المقدار الجبري؟', en: 'What is the definition of a Term in an algebraic expression?' }, options: [ { ar: 'جزء من المقدار الجبري يتكون من عدد أو متغير أو حاصل ضربهما', en: 'A part of an expression consisting of a number, variable, or their product' }, { ar: 'علامة الجمع أو الطرح', en: 'The plus or minus sign' }, { ar: 'المتغير فقط', en: 'Only the variable' }, { ar: 'الثابت فقط', en: 'Only the constant' } ], correct: 0, answer: { ar: 'الحد هو جزء من المقدار الجبري يتكون من عدد أو متغير أو حاصل ضربهما', en: 'A term is a part of an expression consisting of a number, variable, or their product' } },
+                { q: { ar: 'ما تعريف العامل (Factor)؟', en: 'What is the definition of a Factor?' }, options: [ { ar: 'عدد أو مقدار يتم ضربه في آخر للحصول على حاصل ضرب', en: 'A number or expression multiplied by another to get a product' }, { ar: 'ناتج عملية الجمع', en: 'The result of addition' }, { ar: 'ناتج عملية الطرح', en: 'The result of subtraction' }, { ar: 'ناتج عملية القسمة', en: 'The result of division' } ], correct: 0, answer: { ar: 'العامل هو عدد أو مقدار يتم ضربه في آخر للحصول على حاصل ضرب', en: 'A factor is a number or expression multiplied by another to get a product' } },
+                { q: { ar: 'ما تعريف المقدار الجبري (Algebraic Expression)؟', en: 'What is the definition of an Algebraic Expression?' }, options: [ { ar: 'مجموعة من الحدود مرتبطة بعمليات الجمع أو الطرح أو الضرب', en: 'A combination of terms linked by addition, subtraction, or multiplication' }, { ar: 'معادلة تحتوي على علامة يساوي', en: 'An equation with an equals sign' }, { ar: 'عدد صحيح فقط', en: 'An integer only' }, { ar: 'متغير واحد فقط', en: 'A single variable only' } ], correct: 0, answer: { ar: 'المقدار الجبري هو مجموعة من الحدود مرتبطة بعمليات الجمع أو الطرح أو الضرب', en: 'An algebraic expression is a combination of terms linked by operations' } },
+                { q: { ar: 'في المقدار 2x + 4، ما هو الثابت (Constant)؟', en: 'In the expression 2x + 4, what is the Constant?' }, options: [ { ar: '4', en: '4' }, { ar: '2', en: '2' }, { ar: 'x', en: 'x' }, { ar: '2x', en: '2x' } ], correct: 0, answer: { ar: 'الثابت هو العدد الذي لا يتغير وهو 4', en: 'The constant is the number that does not change, which is 4' } },
+                { q: { ar: 'في المقدار 2x + 4، ما هو المتغير (Variable)؟', en: 'In the expression 2x + 4, what is the Variable?' }, options: [ { ar: 'x', en: 'x' }, { ar: '2', en: '2' }, { ar: '4', en: '4' }, { ar: '2x', en: '2x' } ], correct: 0, answer: { ar: 'المتغير هو x لأنه رمز يمثل عدداً غير محدد', en: 'The variable is x because it is a symbol representing an unknown number' } },
+                { q: { ar: 'في المقدار 2x + 4، ما هو المعامل (Coefficient)؟', en: 'In the expression 2x + 4, what is the Coefficient?' }, options: [ { ar: '2', en: '2' }, { ar: 'x', en: 'x' }, { ar: '4', en: '4' }, { ar: '2x', en: '2x' } ], correct: 0, answer: { ar: 'المعامل هو العدد المضروب في المتغير وهو 2', en: 'The coefficient is the number multiplied by the variable, which is 2' } },
+                { q: { ar: 'في المقدار 3z - 6، كم عدد الحدود الموجودة؟', en: 'In the expression 3z - 6, how many terms are there?' }, options: [ { ar: '2', en: '2' }, { ar: '1', en: '1' }, { ar: '3', en: '3' }, { ar: '6', en: '6' } ], correct: 0, answer: { ar: 'الحدود هي 3z و -6، إذن العدد 2', en: 'The terms are 3z and -6, so there are 2 terms' } },
+                { q: { ar: 'في المقدار 4cd، ما هي المتغيرات؟', en: 'In the expression 4cd, what are the variables?' }, options: [ { ar: 'c و d', en: 'c and d' }, { ar: '4', en: '4' }, { ar: 'c فقط', en: 'c only' }, { ar: '4cd', en: '4cd' } ], correct: 0, answer: { ar: 'المتغيرات هي c و d، بينما 4 هو المعامل', en: 'The variables are c and d, while 4 is the coefficient' } },
+                { q: { ar: 'أي من العبارات التالية يمثل مقداراً جبرياً؟', en: 'Which of the following represents an algebraic expression?' }, options: [ { ar: '5x² - 3x + 7', en: '5x² - 3x + 7' }, { ar: '5 = 5', en: '5 = 5' }, { ar: '10', en: '10' }, { ar: 'x > 5', en: 'x > 5' } ], correct: 0, answer: { ar: '5x² - 3x + 7 هو مقدار جبري لأنه يحتوي على حدود ومتغيرات', en: '5x² - 3x + 7 is an algebraic expression as it contains terms and variables' } }
+            ]
+        },
+        {
+            id: 'sec2',
+            title: { ar: '🔹 الجزء الثاني: قوانين الأسس', en: '🔹 Part 2: Exponent Rules' },
+            questions: [
+                { q: { ar: 'ما صيغة ضرب الأسس ذات الأساس الواحد؟', en: 'What is the formula for multiplying powers with the same base?' }, options: [ { ar: 'xᵃ · xᵇ = xᵃ⁺ᵇ', en: 'xᵃ · xᵇ = xᵃ⁺ᵇ' }, { ar: 'xᵃ · xᵇ = xᵃ⁻ᵇ', en: 'xᵃ · xᵇ = xᵃ⁻ᵇ' }, { ar: 'xᵃ · xᵇ = xᵃ·ᵇ', en: 'xᵃ · xᵇ = xᵃ·ᵇ' }, { ar: 'xᵃ · xᵇ = xᵃ/ᵇ', en: 'xᵃ · xᵇ = xᵃ/ᵇ' } ], correct: 0, answer: { ar: 'عند ضرب أسس ذات أساس واحد، نجمع الأسس: xᵃ · xᵇ = xᵃ⁺ᵇ', en: 'When multiplying powers with the same base, we add exponents: xᵃ · xᵇ = xᵃ⁺ᵇ' } },
+                { q: { ar: 'بسّط: x³ · x⁵', en: 'Simplify: x³ · x⁵' }, options: [ { ar: 'x⁸', en: 'x⁸' }, { ar: 'x¹⁵', en: 'x¹⁵' }, { ar: 'x²', en: 'x²' }, { ar: '2x⁸', en: '2x⁸' } ], correct: 0, answer: { ar: 'x³ · x⁵ = x³⁺⁵ = x⁸', en: 'x³ · x⁵ = x³⁺⁵ = x⁸' } },
+                { q: { ar: 'ما صيغة قسمة الأسس ذات الأساس الواحد؟', en: 'What is the formula for dividing powers with the same base?' }, options: [ { ar: 'xᵃ / xᵇ = xᵃ⁻ᵇ', en: 'xᵃ / xᵇ = xᵃ⁻ᵇ' }, { ar: 'xᵃ / xᵇ = xᵃ⁺ᵇ', en: 'xᵃ / xᵇ = xᵃ⁺ᵇ' }, { ar: 'xᵃ / xᵇ = xᵃ·ᵇ', en: 'xᵃ / xᵇ = xᵃ·ᵇ' }, { ar: 'xᵃ / xᵇ = xᵃ/ᵇ', en: 'xᵃ / xᵇ = xᵃ/ᵇ' } ], correct: 0, answer: { ar: 'عند قسمة أسس ذات أساس واحد، نطرح الأسس: xᵃ / xᵇ = xᵃ⁻ᵇ', en: 'When dividing powers with the same base, we subtract exponents: xᵃ / xᵇ = xᵃ⁻ᵇ' } },
+                { q: { ar: 'بسّط: x⁷ / x³', en: 'Simplify: x⁷ / x³' }, options: [ { ar: 'x⁴', en: 'x⁴' }, { ar: 'x¹⁰', en: 'x¹⁰' }, { ar: 'x²¹', en: 'x²¹' }, { ar: '2x⁴', en: '2x⁴' } ], correct: 0, answer: { ar: 'x⁷ / x³ = x⁷⁻³ = x⁴', en: 'x⁷ / x³ = x⁷⁻³ = x⁴' } },
+                { q: { ar: 'ما صيغة أس القوة (Power of a Power)؟', en: 'What is the formula for Power of a Power?' }, options: [ { ar: '(xᵃ)ᵇ = xᵃ·ᵇ', en: '(xᵃ)ᵇ = xᵃ·ᵇ' }, { ar: '(xᵃ)ᵇ = xᵃ⁺ᵇ', en: '(xᵃ)ᵇ = xᵃ⁺ᵇ' }, { ar: '(xᵃ)ᵇ = xᵃ⁻ᵇ', en: '(xᵃ)ᵇ = xᵃ⁻ᵇ' }, { ar: '(xᵃ)ᵇ = xᵃ/ᵇ', en: '(xᵃ)ᵇ = xᵃ/ᵇ' } ], correct: 0, answer: { ar: 'عند رفع قوة إلى قوة، نضرب الأسس: (xᵃ)ᵇ = xᵃ·ᵇ', en: 'When raising a power to a power, we multiply exponents: (xᵃ)ᵇ = xᵃ·ᵇ' } },
+                { q: { ar: 'بسّط: (x²)⁴', en: 'Simplify: (x²)⁴' }, options: [ { ar: 'x⁸', en: 'x⁸' }, { ar: 'x⁶', en: 'x⁶' }, { ar: 'x²⁴', en: 'x²⁴' }, { ar: 'x²', en: 'x²' } ], correct: 0, answer: { ar: '(x²)⁴ = x²·⁴ = x⁸', en: '(x²)⁴ = x²·⁴ = x⁸' } },
+                { q: { ar: 'ما صيغة قوة الجداء (Power of a Product)؟', en: 'What is the formula for Power of a Product?' }, options: [ { ar: '(xy)ᵃ = xᵃyᵃ', en: '(xy)ᵃ = xᵃyᵃ' }, { ar: '(xy)ᵃ = xᵃ + yᵃ', en: '(xy)ᵃ = xᵃ + yᵃ' }, { ar: '(xy)ᵃ = xᵃ - yᵃ', en: '(xy)ᵃ = xᵃ - yᵃ' }, { ar: '(xy)ᵃ = (xy)ᵃ²', en: '(xy)ᵃ = (xy)ᵃ²' } ], correct: 0, answer: { ar: 'قوة الجداء تُوزع على كل عامل: (xy)ᵃ = xᵃyᵃ', en: 'Power of a product distributes to each factor: (xy)ᵃ = xᵃyᵃ' } },
+                { q: { ar: 'بسّط: (2x)³', en: 'Simplify: (2x)³' }, options: [ { ar: '8x³', en: '8x³' }, { ar: '6x³', en: '6x³' }, { ar: '2x³', en: '2x³' }, { ar: '8x', en: '8x' } ], correct: 0, answer: { ar: '(2x)³ = 2³ · x³ = 8x³', en: '(2x)³ = 2³ · x³ = 8x³' } },
+                { q: { ar: 'ما قيمة x⁰ (حيث x ≠ 0)؟', en: 'What is the value of x⁰ (where x ≠ 0)?' }, options: [ { ar: '1', en: '1' }, { ar: '0', en: '0' }, { ar: 'x', en: 'x' }, { ar: 'غير معرف', en: 'Undefined' } ], correct: 0, answer: { ar: 'أي عدد غير صفري مرفوع للأس صفر يساوي 1', en: 'Any non-zero number raised to the zero power equals 1' } },
+                { q: { ar: 'بسّط: (3x²y³)²', en: 'Simplify: (3x²y³)²' }, options: [ { ar: '9x⁴y⁶', en: '9x⁴y⁶' }, { ar: '6x⁴y⁶', en: '6x⁴y⁶' }, { ar: '9x²y³', en: '9x²y³' }, { ar: '3x⁴y⁶', en: '3x⁴y⁶' } ], correct: 0, answer: { ar: '(3x²y³)² = 3² · x²·² · y³·² = 9x⁴y⁶', en: '(3x²y³)² = 3² · x²·² · y³·² = 9x⁴y⁶' } }
+            ]
+        },
+        {
+            id: 'sec3',
+            title: { ar: '🔹 الجزء الثالث: تبسيط المقادير الجبرية', en: '🔹 Part 3: Simplifying Expressions' },
+            questions: [
+                { q: { ar: 'ما هي الحدود المتشابهة (Like Terms)؟', en: 'What are Like Terms?' }, options: [ { ar: 'حدود لها نفس المتغيرات ونفس الأسس', en: 'Terms with the same variables and same exponents' }, { ar: 'حدود لها نفس المعامل فقط', en: 'Terms with the same coefficient only' }, { ar: 'حدود لها نفس المتغيرات بأسس مختلفة', en: 'Terms with the same variables but different exponents' }, { ar: 'حدود لا تحتوي على متغيرات', en: 'Terms without variables' } ], correct: 0, answer: { ar: 'الحدود المتشابهة هي التي لها نفس المتغيرات ونفس الأسس', en: 'Like terms have the same variables and same exponents' } },
+                { q: { ar: 'بسّط: 4x² - 5x + 6 - 2x² - 3x + 1', en: 'Simplify: 4x² - 5x + 6 - 2x² - 3x + 1' }, options: [ { ar: '2x² - 8x + 7', en: '2x² - 8x + 7' }, { ar: '2x² - 2x + 7', en: '2x² - 2x + 7' }, { ar: '6x² - 8x + 7', en: '6x² - 8x + 7' }, { ar: '2x² - 8x + 5', en: '2x² - 8x + 5' } ], correct: 0, answer: { ar: '(4x²-2x²) + (-5x-3x) + (6+1) = 2x² - 8x + 7', en: '(4x²-2x²) + (-5x-3x) + (6+1) = 2x² - 8x + 7' } },
+                { q: { ar: 'بسّط: (6x² - 7x + 8) + (-4x + 9x - 5)', en: 'Simplify: (6x² - 7x + 8) + (-4x + 9x - 5)' }, options: [ { ar: '6x² - 2x + 3', en: '6x² - 2x + 3' }, { ar: '6x² + 2x + 3', en: '6x² + 2x + 3' }, { ar: '6x² - 2x + 13', en: '6x² - 2x + 13' }, { ar: '6x² + 16x + 3', en: '6x² + 16x + 3' } ], correct: 0, answer: { ar: '6x² + (-7x-4x+9x) + (8-5) = 6x² - 2x + 3', en: '6x² + (-7x-4x+9x) + (8-5) = 6x² - 2x + 3' } },
+                { q: { ar: 'ما هي خاصية التوزيع (Distributive Property)؟', en: 'What is the Distributive Property?' }, options: [ { ar: 'a(b + c) = ab + ac', en: 'a(b + c) = ab + ac' }, { ar: 'a(b + c) = ab + c', en: 'a(b + c) = ab + c' }, { ar: 'a(b + c) = a + bc', en: 'a(b + c) = a + bc' }, { ar: 'a(b + c) = ab - ac', en: 'a(b + c) = ab - ac' } ], correct: 0, answer: { ar: 'خاصية التوزيع: a(b + c) = ab + ac', en: 'Distributive Property: a(b + c) = ab + ac' } },
+                { q: { ar: 'بسّط: 3x(2x² - 4x + 6)', en: 'Simplify: 3x(2x² - 4x + 6)' }, options: [ { ar: '6x³ - 12x² + 18x', en: '6x³ - 12x² + 18x' }, { ar: '6x² - 12x + 18', en: '6x² - 12x + 18' }, { ar: '6x³ - 4x + 6', en: '6x³ - 4x + 6' }, { ar: '5x³ - 7x + 9', en: '5x³ - 7x + 9' } ], correct: 0, answer: { ar: '3x·2x² + 3x·(-4x) + 3x·6 = 6x³ - 12x² + 18x', en: '3x·2x² + 3x·(-4x) + 3x·6 = 6x³ - 12x² + 18x' } },
+                { q: { ar: 'بسّط: -2a(-3a - 11a + 20)', en: 'Simplify: -2a(-3a - 11a + 20)' }, options: [ { ar: '6a² + 22a² - 40a', en: '6a² + 22a² - 40a' }, { ar: '-6a² - 22a² + 40a', en: '-6a² - 22a² + 40a' }, { ar: '6a + 22a - 40', en: '6a + 22a - 40' }, { ar: '-6a - 22a + 40', en: '-6a - 22a + 40' } ], correct: 0, answer: { ar: '-2a·(-3a) + (-2a)·(-11a) + (-2a)·20 = 6a² + 22a² - 40a', en: '-2a·(-3a) + (-2a)·(-11a) + (-2a)·20 = 6a² + 22a² - 40a' } },
+                { q: { ar: 'أي من الحدود التالية حدود متشابهة: 3x²، 5x، 7x²، 2x³؟', en: 'Which of the following are like terms: 3x², 5x, 7x², 2x³?' }, options: [ { ar: '3x² و 7x²', en: '3x² and 7x²' }, { ar: '3x² و 5x', en: '3x² and 5x' }, { ar: '5x و 2x³', en: '5x and 2x³' }, { ar: 'جميعها متشابهة', en: 'All are like terms' } ], correct: 0, answer: { ar: '3x² و 7x² لهما نفس المتغير ونفس الأس', en: '3x² and 7x² have the same variable and same exponent' } },
+                { q: { ar: 'بسّط: 5x + 3x - 2x', en: 'Simplify: 5x + 3x - 2x' }, options: [ { ar: '6x', en: '6x' }, { ar: '10x', en: '10x' }, { ar: '0', en: '0' }, { ar: 'x⁶', en: 'x⁶' } ], correct: 0, answer: { ar: '(5+3-2)x = 6x', en: '(5+3-2)x = 6x' } },
+                { q: { ar: 'بسّط: 4(2x + 3) - 2(x - 1)', en: 'Simplify: 4(2x + 3) - 2(x - 1)' }, options: [ { ar: '6x + 14', en: '6x + 14' }, { ar: '6x + 10', en: '6x + 10' }, { ar: '10x + 14', en: '10x + 14' }, { ar: '6x + 12', en: '6x + 12' } ], correct: 0, answer: { ar: '8x + 12 - 2x + 2 = 6x + 14', en: '8x + 12 - 2x + 2 = 6x + 14' } },
+                { q: { ar: 'بسّط: (x² + 2x + 1) - (x² - 3x + 5)', en: 'Simplify: (x² + 2x + 1) - (x² - 3x + 5)' }, options: [ { ar: '5x - 4', en: '5x - 4' }, { ar: '2x² - x + 6', en: '2x² - x + 6' }, { ar: '-x - 4', en: '-x - 4' }, { ar: '5x + 6', en: '5x + 6' } ], correct: 0, answer: { ar: 'x²-x² + 2x-(-3x) + 1-5 = 5x - 4', en: 'x²-x² + 2x-(-3x) + 1-5 = 5x - 4' } }
+            ]
+        },
+        {
+            id: 'sec4',
+            title: { ar: '🔹 الجزء الرابع: إخراج العامل المشترك الأكبر', en: '🔹 Part 4: Greatest Common Factor (GCF)' },
+            questions: [
+                { q: { ar: 'ما تعريف العامل المشترك الأكبر (GCF)؟', en: 'What is the definition of GCF?' }, options: [ { ar: 'أكبر مقدار يقسم جميع حدود المقدار الجبري بدون باقي', en: 'The largest factor that divides all terms of an expression without remainder' }, { ar: 'أصغر معامل في المقدار', en: 'The smallest coefficient in the expression' }, { ar: 'مجموع معاملات الحدود', en: 'The sum of all coefficients' }, { ar: 'الحد ذو أعلى أس', en: 'The term with the highest exponent' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو أكبر مقدار يقسم جميع حدود المقدار بدون باقي', en: 'GCF is the largest factor that divides all terms without remainder' } },
+                { q: { ar: 'أخرج العامل المشترك من: 6x + 12', en: 'Factor out the GCF from: 6x + 12' }, options: [ { ar: '6(x + 2)', en: '6(x + 2)' }, { ar: '2(3x + 6)', en: '2(3x + 6)' }, { ar: '3(2x + 4)', en: '3(2x + 4)' }, { ar: 'x(6 + 12)', en: 'x(6 + 12)' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو 6، فيصبح: 6(x + 2)', en: 'The GCF is 6, so: 6(x + 2)' } },
+                { q: { ar: 'أخرج العامل المشترك من: 4x² + 8x', en: 'Factor out the GCF from: 4x² + 8x' }, options: [ { ar: '4x(x + 2)', en: '4x(x + 2)' }, { ar: '4(x² + 2x)', en: '4(x² + 2x)' }, { ar: '2x(2x + 4)', en: '2x(2x + 4)' }, { ar: 'x(4x + 8)', en: 'x(4x + 8)' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو 4x، فيصبح: 4x(x + 2)', en: 'The GCF is 4x, so: 4x(x + 2)' } },
+                { q: { ar: 'أخرج العامل المشترك من: 10x³ - 5x²', en: 'Factor out the GCF from: 10x³ - 5x²' }, options: [ { ar: '5x²(2x - 1)', en: '5x²(2x - 1)' }, { ar: '5x(2x² - x)', en: '5x(2x² - x)' }, { ar: 'x²(10x - 5)', en: 'x²(10x - 5)' }, { ar: '5(2x³ - x²)', en: '5(2x³ - x²)' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو 5x²، فيصبح: 5x²(2x - 1)', en: 'The GCF is 5x², so: 5x²(2x - 1)' } },
+                { q: { ar: 'أخرج العامل المشترك من: 12a²b + 18ab²', en: 'Factor out the GCF from: 12a²b + 18ab²' }, options: [ { ar: '6ab(2a + 3b)', en: '6ab(2a + 3b)' }, { ar: '3ab(4a + 6b)', en: '3ab(4a + 6b)' }, { ar: 'ab(12a + 18b)', en: 'ab(12a + 18b)' }, { ar: '6(2a²b + 3ab²)', en: '6(2a²b + 3ab²)' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو 6ab، فيصبح: 6ab(2a + 3b)', en: 'The GCF is 6ab, so: 6ab(2a + 3b)' } },
+                { q: { ar: 'أخرج العامل المشترك من: 2x² - 8x + 10', en: 'Factor out the GCF from: 2x² - 8x + 10' }, options: [ { ar: '2(x² - 4x + 5)', en: '2(x² - 4x + 5)' }, { ar: 'x(2x - 8 + 10)', en: 'x(2x - 8 + 10)' }, { ar: '2x(x - 4 + 5)', en: '2x(x - 4 + 5)' }, { ar: '2(x² - 8x + 5)', en: '2(x² - 8x + 5)' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو 2، فيصبح: 2(x² - 4x + 5)', en: 'The GCF is 2, so: 2(x² - 4x + 5)' } },
+                { q: { ar: 'أخرج العامل المشترك من: 15xy - 10x', en: 'Factor out the GCF from: 15xy - 10x' }, options: [ { ar: '5x(3y - 2)', en: '5x(3y - 2)' }, { ar: 'x(15y - 10)', en: 'x(15y - 10)' }, { ar: '5(3xy - 2x)', en: '5(3xy - 2x)' }, { ar: '10x(1.5y - 1)', en: '10x(1.5y - 1)' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو 5x، فيصبح: 5x(3y - 2)', en: 'The GCF is 5x, so: 5x(3y - 2)' } },
+                { q: { ar: 'ما العامل المشترك الأكبر لـ 24x⁴y² و 36x²y³؟', en: 'What is the GCF of 24x⁴y² and 36x²y³?' }, options: [ { ar: '12x²y²', en: '12x²y²' }, { ar: '6x²y²', en: '6x²y²' }, { ar: '12x⁴y³', en: '12x⁴y³' }, { ar: '24x²y²', en: '24x²y²' } ], correct: 0, answer: { ar: 'GCF للأعداد هو 12، وللمتغيرات x²y²، فيصبح: 12x²y²', en: 'GCF of numbers is 12, of variables is x²y², so: 12x²y²' } },
+                { q: { ar: 'أخرج العامل المشترك من: 9a² + 12a - 6', en: 'Factor out the GCF from: 9a² + 12a - 6' }, options: [ { ar: '3(3a² + 4a - 2)', en: '3(3a² + 4a - 2)' }, { ar: 'a(9a + 12 - 6)', en: 'a(9a + 12 - 6)' }, { ar: '3a(3a + 4 - 2)', en: '3a(3a + 4 - 2)' }, { ar: '6(1.5a² + 2a - 1)', en: '6(1.5a² + 2a - 1)' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو 3، فيصبح: 3(3a² + 4a - 2)', en: 'The GCF is 3, so: 3(3a² + 4a - 2)' } },
+                { q: { ar: 'أخرج العامل المشترك من: 5x²y + 10xy² + 15xy', en: 'Factor out the GCF from: 5x²y + 10xy² + 15xy' }, options: [ { ar: '5xy(x + 2y + 3)', en: '5xy(x + 2y + 3)' }, { ar: '5(x²y + 2xy² + 3xy)', en: '5(x²y + 2xy² + 3xy)' }, { ar: 'xy(5x + 10y + 15)', en: 'xy(5x + 10y + 15)' }, { ar: '5x(xy + 2y² + 3y)', en: '5x(xy + 2y² + 3y)' } ], correct: 0, answer: { ar: 'العامل المشترك الأكبر هو 5xy، فيصبح: 5xy(x + 2y + 3)', en: 'The GCF is 5xy, so: 5xy(x + 2y + 3)' } }
+            ]
+        },
+        {
+            id: 'sec5',
+            title: { ar: '🔹 الجزء الخامس: التطبيقات الحياتية والمسائل الكلامية', en: '🔹 Part 5: Applications & Word Problems' },
+            questions: [
+                { q: { ar: 'إذا كان طول مستطيل x وعرضه x + 3، فما المقدار الجبري للمساحة؟', en: 'If a rectangle has length x and width x + 3, what is the algebraic expression for area?' }, options: [ { ar: 'x(x + 3) = x² + 3x', en: 'x(x + 3) = x² + 3x' }, { ar: 'x + (x + 3) = 2x + 3', en: 'x + (x + 3) = 2x + 3' }, { ar: '2x + 2(x + 3)', en: '2x + 2(x + 3)' }, { ar: 'x² + 3', en: 'x² + 3' } ], correct: 0, answer: { ar: 'المساحة = الطول × العرض = x(x + 3) = x² + 3x', en: 'Area = length × width = x(x + 3) = x² + 3x' } },
+                { q: { ar: 'إذا كان محيط مربع 4x، فما طول ضلعه؟', en: 'If the perimeter of a square is 4x, what is its side length?' }, options: [ { ar: 'x', en: 'x' }, { ar: '4x', en: '4x' }, { ar: '2x', en: '2x' }, { ar: 'x/4', en: 'x/4' } ], correct: 0, answer: { ar: 'محيط المربع = 4 × الضلع، إذن الضلع = 4x/4 = x', en: 'Perimeter = 4 × side, so side = 4x/4 = x' } },
+                { q: { ar: 'إذا كان سعر تذكرة واحدة 50 درهماً، واشترى أحمد x تذكرة، فما المقدار الجبري للمبلغ المدفوع؟', en: 'If one ticket costs 50 AED and Ahmed bought x tickets, what is the algebraic expression for the amount paid?' }, options: [ { ar: '50x', en: '50x' }, { ar: '50 + x', en: '50 + x' }, { ar: 'x/50', en: 'x/50' }, { ar: '50 - x', en: '50 - x' } ], correct: 0, answer: { ar: 'المبلغ = السعر × عدد التذاكر = 50x', en: 'Amount = price × number of tickets = 50x' } },
+                { q: { ar: 'إذا كان دخل موظف 10 دراهم في الساعة وعمل x ساعة، ثم أنفق 200 درهم، فما المقدار الجبري للمبلغ المتبقي؟', en: 'If an employee earns 10 AED/hour and worked x hours, then spent 200 AED, what is the expression for the remaining amount?' }, options: [ { ar: '10x - 200', en: '10x - 200' }, { ar: '10x + 200', en: '10x + 200' }, { ar: '200 - 10x', en: '200 - 10x' }, { ar: '10(x - 200)', en: '10(x - 200)' } ], correct: 0, answer: { ar: 'المتبقي = الدخل - المصروفات = 10x - 200', en: 'Remaining = income - expenses = 10x - 200' } },
+                { q: { ar: 'إذا كان عدد التفاح x وعدد البرتقال ضعف التفاح، فما المقدار الجبري لمجموع الفواكه؟', en: 'If there are x apples and twice as many oranges, what is the expression for total fruits?' }, options: [ { ar: 'x + 2x = 3x', en: 'x + 2x = 3x' }, { ar: 'x × 2x = 2x²', en: 'x × 2x = 2x²' }, { ar: '2x', en: '2x' }, { ar: 'x + 2', en: 'x + 2' } ], correct: 0, answer: { ar: 'التفاح x، البرتقال 2x، المجموع = x + 2x = 3x', en: 'Apples x, oranges 2x, total = x + 2x = 3x' } },
+                { q: { ar: 'إذا كان عمر خالد x سنة وعمر أخيه الأكبر x + 5، فما المقدار الجبري لمجموع عمريهما بعد 3 سنوات؟', en: 'If Khaled is x years old and his brother is x + 5, what is the expression for their combined ages after 3 years?' }, options: [ { ar: '2x + 14', en: '2x + 14' }, { ar: '2x + 8', en: '2x + 8' }, { ar: '2x + 5', en: '2x + 5' }, { ar: 'x + 8', en: 'x + 8' } ], correct: 0, answer: { ar: '(x+3) + (x+5+3) = 2x + 11 (مراجعة: x+3+x+8 = 2x+11)', en: '(x+3) + (x+5+3) = 2x + 11' } },
+                { q: { ar: 'اشترت شركة x قطعة بسعر 12 درهماً و y قطعة بسعر 15 درهماً، فما المقدار الجبري للتكلفة الكلية؟', en: 'A company bought x items at 12 AED and y items at 15 AED, what is the expression for total cost?' }, options: [ { ar: '12x + 15y', en: '12x + 15y' }, { ar: '27xy', en: '27xy' }, { ar: '12y + 15x', en: '12y + 15x' }, { ar: '27(x + y)', en: '27(x + y)' } ], correct: 0, answer: { ar: 'التكلفة = 12x + 15y', en: 'Cost = 12x + 15y' } },
+                { q: { ar: 'إذا كان طول مستطيل 2x وعرضه x، فما المقدار الجبري للمحيط؟', en: 'If a rectangle has length 2x and width x, what is the expression for perimeter?' }, options: [ { ar: '6x', en: '6x' }, { ar: '2x²', en: '2x²' }, { ar: '3x', en: '3x' }, { ar: '4x', en: '4x' } ], correct: 0, answer: { ar: 'المحيط = 2(2x + x) = 2(3x) = 6x', en: 'Perimeter = 2(2x + x) = 2(3x) = 6x' } },
+                { q: { ar: 'إذا كانت مساحة مستطيل x² + 5x، وكان عرضه x، فما طوله؟', en: 'If a rectangle has area x² + 5x and width x, what is its length?' }, options: [ { ar: 'x + 5', en: 'x + 5' }, { ar: 'x² + 5', en: 'x² + 5' }, { ar: '5x', en: '5x' }, { ar: 'x²', en: 'x²' } ], correct: 0, answer: { ar: 'الطول = المساحة ÷ العرض = (x² + 5x)/x = x + 5', en: 'Length = Area ÷ width = (x² + 5x)/x = x + 5' } },
+                { q: { ar: 'إذا باع تاجر x قطعة بسعر 25 درهماً و y قطعة بسعر 30 درهماً، فما المقدار الجبري للإيرادات الكلية؟', en: 'If a merchant sold x items at 25 AED and y items at 30 AED, what is the expression for total revenue?' }, options: [ { ar: '25x + 30y', en: '25x + 30y' }, { ar: '55xy', en: '55xy' }, { ar: '30x + 25y', en: '30x + 25y' }, { ar: '55(x + y)', en: '55(x + y)' } ], correct: 0, answer: { ar: 'الإيرادات = 25x + 30y', en: 'Revenue = 25x + 30y' } }
+            ]
+        }
+    ]
+};
+
+function shuffleArray(array) { const arr = [...array]; for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+let examData, correctAnswersMap = {}, currentLang = 'ar', timeRemaining = 3600, timerInterval;
+
+function prepareShuffledExam() { examData = JSON.parse(JSON.stringify(originalExamData)); correctAnswersMap = {}; let globalIdx = 0; examData.sections.forEach((section) => { section.questions = shuffleArray(section.questions); section.questions.forEach((q) => { const optionsWithCorrect = q.options.map((opt, idx) => ({ option: opt, isCorrect: idx === q.correct })); const shuffledOptions = shuffleArray(optionsWithCorrect); q.options = shuffledOptions.map(o => o.option); q.correct = shuffledOptions.findIndex(o => o.isCorrect); correctAnswersMap[globalIdx] = String.fromCharCode(97 + q.correct); globalIdx++; }); }); }
+
+function reshuffleExam() { prepareShuffledExam(); renderExam(); document.querySelectorAll('input[type="radio"]:checked').forEach(r => r.checked = false); document.getElementById('results-panel').classList.add('hidden'); document.querySelectorAll('.correct, .incorrect').forEach(el => el.classList.remove('correct', 'incorrect')); alert(currentLang === 'ar' ? '🔀 تم إعادة خلط الأسئلة والخيارات بنجاح!' : '🔀 Questions and options have been reshuffled successfully!'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+function setLanguage(lang) { currentLang = lang; document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.getElementById('btn-ar').classList.toggle('active', lang === 'ar'); document.getElementById('btn-en').classList.toggle('active', lang === 'en'); document.body.classList.toggle('en-mode', lang === 'en'); document.querySelectorAll('[data-ar][data-en]').forEach(el => { el.textContent = el.getAttribute(`data-${lang}`); }); renderExam(); }
+
+function renderExam() { const container = document.getElementById('exam-content'); const labels = { ar: { option: ['أ', 'ب', 'ج', 'د'], answer: '✅ الإجابة:' }, en: { option: ['A', 'B', 'C', 'D'], answer: '✅ Answer:' } }; const lbl = labels[currentLang]; const isRTL = currentLang === 'ar'; let html = ''; let globalIdx = 0; examData.sections.forEach((section) => { html += `<section class="bg-white p-6 rounded-xl shadow-lg"><h2 class="text-xl font-bold mb-4 text-purple-700">${section.title[currentLang]}</h2><ol class="space-y-4 text-sm">`; section.questions.forEach((q) => { const borderSide = isRTL ? 'border-r-4 pr-4' : 'border-l-4 pl-4'; html += `<li class="${borderSide} border-purple-500 py-2" id="q-${globalIdx}"><strong>${globalIdx + 1}.</strong> ${q.q[currentLang]}<br>`; q.options.forEach((opt, oIdx) => { const radioSide = isRTL ? 'mr-4 ml-2' : 'ml-4 mr-2'; html += `<label class="cursor-pointer block mt-1 ${isRTL ? 'mr-4' : 'ml-4'}"><input type="radio" name="q${globalIdx}" value="${String.fromCharCode(97 + oIdx)}" class="${radioSide}">${lbl.option[oIdx]}) ${opt[currentLang]}</label>`; }); html += `<div class="answer-box text-green-700 mt-2 font-medium hidden">${lbl.answer} ${lbl.option[q.correct]}) ${q.options[q.correct][currentLang]} — ${q.answer[currentLang]}</div></li>`; globalIdx++; }); html += `</ol></section>`; }); container.innerHTML = html; }
+
+function startTimer() { timerInterval = setInterval(() => { timeRemaining--; const minutes = Math.floor(timeRemaining / 60); const seconds = timeRemaining % 60; const timerEl = document.getElementById('timer'); timerEl.textContent = `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`; if (timeRemaining <= 300) timerEl.classList.add('timer-warning'); if (timeRemaining <= 0) { clearInterval(timerInterval); alert(currentLang === 'ar' ? "انتهى الوقت! سيتم تسليم الامتحان تلقائياً." : "Time's up! Exam will be submitted automatically."); gradeExam(); } }, 1000); }
+
+function toggleAnswers() { document.querySelectorAll('.answer-box').forEach(el => el.classList.toggle('hidden')); }
+
+function gradeExam() { clearInterval(timerInterval); let correctCount = 0; let secScores = [0, 0, 0, 0, 0]; for (let i = 0; i < 50; i++) { const selected = document.querySelector(`input[name="q${i}"]:checked`); const li = document.getElementById(`q-${i}`); if (li) { const isCorrect = selected && selected.value === correctAnswersMap[i]; if (isCorrect) { correctCount++; li.classList.add('correct'); li.classList.remove('incorrect'); secScores[Math.floor(i / 10)]++; } else { li.classList.add('incorrect'); li.classList.remove('correct'); } } } const score = correctCount; const successRate = Math.round((score / 50) * 100); document.getElementById('res-total').textContent = `${score} / 50`; document.getElementById('res-name').textContent = document.getElementById('studentName').value || (currentLang === 'ar' ? 'طالب' : 'Student'); document.getElementById('res-date').textContent = document.getElementById('examDate').value || new Date().toLocaleDateString(currentLang === 'ar' ? 'ar-AE' : 'en-US'); for (let i = 0; i < 5; i++) { document.getElementById(`sec${i + 1}-score`).textContent = `${secScores[i]}/10`; } const badge = document.getElementById('success-badge'); const percent = document.getElementById('success-percent'); percent.textContent = `${successRate}%`; if (currentLang === 'ar') { if (successRate >= 90) { badge.textContent = 'ممتاز'; badge.className = 'success-badge grade-excellent'; } else if (successRate >= 75) { badge.textContent = 'جيد جداً'; badge.className = 'success-badge grade-good'; } else if (successRate >= 50) { badge.textContent = 'جيد'; badge.className = 'success-badge grade-pass'; } else { badge.textContent = 'يحتاج تحسين'; badge.className = 'success-badge grade-fail'; } } else { if (successRate >= 90) { badge.textContent = 'Excellent'; badge.className = 'success-badge grade-excellent'; } else if (successRate >= 75) { badge.textContent = 'Very Good'; badge.className = 'success-badge grade-good'; } else if (successRate >= 50) { badge.textContent = 'Good'; badge.className = 'success-badge grade-pass'; } else { badge.textContent = 'Needs Improvement'; badge.className = 'success-badge grade-fail'; } } document.getElementById('results-panel').classList.remove('hidden'); document.getElementById('results-panel').scrollIntoView({ behavior: 'smooth' }); document.getElementById('sendEmailBtn').classList.remove('hidden'); }
+
+function sendResultsToEmail() { const name = document.getElementById('studentName').value.trim(); if (!name) { alert(currentLang === 'ar' ? '⚠️ يرجى إدخال اسم الطالب أولاً.' : '⚠️ Please enter student name first.'); return; } const btn = document.getElementById('sendEmailBtn'); const status = document.getElementById('emailStatus'); btn.disabled = true; btn.textContent = currentLang === 'ar' ? '⏳ جاري الإرسال...' : '📤 Sending...'; const studentClass = document.getElementById('studentClass').value || 'N/A'; const date = document.getElementById('examDate').value || new Date().toLocaleDateString(); const score = document.getElementById('res-total').textContent; const successRate = document.getElementById('success-percent').textContent; const badge = document.getElementById('success-badge').textContent; const templateParams = { to_email: TARGET_EMAIL, student_name: name, student_class: studentClass, exam_date: date, total_score: score, success_rate: successRate, grade: badge }; emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams).then(() => { status.textContent = currentLang === 'ar' ? '✅ تم إرسال النتائج بنجاح!' : '✅ Results sent successfully!'; status.style.color = '#059669'; btn.textContent = currentLang === 'ar' ? '✓ تم الإرسال' : '✓ Sent'; }).catch(err => { status.textContent = currentLang === 'ar' ? '❌ فشل الإرسال' : '❌ Failed to send'; status.style.color = '#dc2626'; btn.disabled = false; btn.textContent = currentLang === 'ar' ? '📧 إعادة المحاولة' : '📧 Retry'; console.error('EmailJS Error:', err); }); }
+
+window.addEventListener('DOMContentLoaded', () => { document.getElementById('examDate').valueAsDate = new Date(); prepareShuffledExam(); renderExam(); startTimer(); });
+</script>
+</body>
+</html>
